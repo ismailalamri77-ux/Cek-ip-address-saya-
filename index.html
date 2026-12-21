@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Cek IP address publik kamu lengkap: IPv4, IPv6, lokasi kota dan negara, provider internet (ISP), ASN, zona waktu, info perangkat dan browser, plus cek IP lain." />
+<link rel="icon" href="data:," />
+<title>Cek IP Address Saya — IPv4, IPv6, Lokasi &amp; Provider</title>
+<style>
+  :root{
+    --bg:#edf1f6; --surface:#ffffff; --surface2:#f4f7fb; --ink:#10233b; --muted:#5b6b80;
+    --line:#d9e2ee; --accent:#0e7490; --accent-ink:#ffffff; --good:#15803d; --warn:#b45309; --bad:#b91c1c;
+    --hero1:#0b2a4a; --hero2:#0e7490; --chip:rgba(255,255,255,.14); --chip-line:rgba(255,255,255,.35);
+    --shadow:0 10px 30px rgba(11,42,74,.12);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#081120; --surface:#101d31; --surface2:#0c1828; --ink:#e6eef8; --muted:#93a7bf;
+      --line:#22344d; --accent:#22b8d8; --accent-ink:#04222e; --good:#4ade80; --warn:#fbbf24; --bad:#f87171;
+      --hero1:#071a30; --hero2:#0b5d75; --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.55; padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:18px 14px 44px}
+  h1{font-size:clamp(24px,5.4vw,36px);line-height:1.15;margin:6px 0 8px;letter-spacing:-.02em}
+  .lede{color:var(--muted);margin:0 0 18px;max-width:46em}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+
+  /* ---------- Hero IP ---------- */
+  .hero{
+    position:relative;overflow:hidden;border-radius:22px;color:#fff;box-shadow:var(--shadow);
+    background:linear-gradient(135deg,var(--hero1) 0%,var(--hero2) 100%);
+    padding:24px 20px 20px;margin-bottom:16px;
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;opacity:.16;pointer-events:none;
+    background:
+      linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px);
+    background-size:34px 34px;
+    -webkit-mask-image:radial-gradient(ellipse 90% 100% at 85% 0%,#000 30%,transparent 75%);
+            mask-image:radial-gradient(ellipse 90% 100% at 85% 0%,#000 30%,transparent 75%);
+  }
+  .hero>*{position:relative}
+  .hero-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .dot{width:11px;height:11px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.25);flex:none}
+  .dot.loading{background:#fbbf24;box-shadow:0 0 0 4px rgba(251,191,36,.25);animation:pulse 1s ease-in-out infinite}
+  .dot.error{background:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,.25)}
+  @keyframes pulse{50%{opacity:.35}}
+  @media (prefers-reduced-motion:reduce){.dot.loading{animation:none}}
+  .hero-label{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:13px;opacity:.92}
+  .hero-time{margin-left:auto;font-size:13px;opacity:.85}
+  .ip-big{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;
+    font-size:clamp(27px,7.2vw,46px);line-height:1.12;letter-spacing:-.01em;
+    margin:14px 0 4px;word-break:break-all;
+  }
+  .ip-sub{opacity:.92;margin:0 0 16px;font-size:15px}
+  .ip-chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  @media (max-width:560px){.ip-chips{grid-template-columns:1fr}}
+  .chip{
+    background:var(--chip);border:1px solid var(--chip-line);border-radius:14px;
+    padding:10px 12px;display:flex;align-items:center;gap:10px;min-width:0;
+  }
+  .chip .tag{font-size:11px;font-weight:800;letter-spacing:.08em;background:rgba(255,255,255,.22);
+    padding:3px 8px;border-radius:999px;flex:none}
+  .chip .val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;word-break:break-all;flex:1;min-width:0}
+  .chip button{
+    flex:none;min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--chip-line);
+    background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:13px;font-weight:700;padding:0 10px;
+  }
+  .chip button:active{background:rgba(255,255,255,.3)}
+  .hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{
+    appearance:none;border:0;cursor:pointer;border-radius:12px;min-height:46px;padding:0 18px;
+    font:inherit;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px;
+    background:#fff;color:#0b2a4a;
+  }
+  .btn.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid var(--chip-line)}
+  .btn.accent{background:var(--accent);color:var(--accent-ink)}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .btn svg{width:18px;height:18px;flex:none}
+  .hero-note{font-size:13px;opacity:.85;margin:14px 0 0}
+
+  /* ---------- Cards ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  @media (max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+  .card h2{font-size:18px;margin:0 0 6px;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+  .card h2 .ic{
+    width:36px;height:36px;border-radius:11px;flex:none;display:grid;place-items:center;
+    background:var(--surface2);border:1px solid var(--line);color:var(--accent);
+  }
+  .card h2 .ic svg{width:20px;height:20px}
+  .card .sub{color:var(--muted);font-size:14px;margin:0 0 8px}
+  .rows{margin-top:6px}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:0}
+  .row .k{color:var(--muted);font-size:14px;flex:none}
+  .row .v{font-weight:650;text-align:right;word-break:break-word;min-width:0;font-size:15px}
+  .row .v.mono{font-weight:600;font-size:14px}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:800;vertical-align:1px}
+  .pill.good{background:rgba(21,128,61,.13);color:var(--good)}
+  .pill.warn{background:rgba(180,83,9,.14);color:var(--warn)}
+  .pill.neutral{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+  .card .foot{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+  .link-btn{
+    display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border-radius:11px;
+    border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+    font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;font-family:inherit;
+  }
+  .link-btn svg{width:16px;height:16px;color:var(--accent)}
+
+  /* ---------- Lookup ---------- */
+  .lookup{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .lookup input{
+    flex:1 1 220px;min-height:48px;border-radius:12px;border:1px solid var(--line);
+    background:var(--surface2);color:var(--ink);font:inherit;font-size:16px;padding:0 14px;min-width:0;
+  }
+  .lookup input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .err{color:var(--bad);font-weight:650;font-size:14.5px;margin:10px 0 0;display:none}
+
+  /* ---------- Article / FAQ / Blog ---------- */
+  .article p{margin:0 0 12px}
+  .article h3{font-size:16.5px;margin:20px 0 8px}
+  .article h3:first-of-type{margin-top:10px}
+  .article ul{margin:0 0 12px;padding-left:20px}
+  .article li{margin-bottom:6px}
+  .article code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--surface2);
+    border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;word-break:break-all}
+  details{border-bottom:1px dashed var(--line);padding:4px 0}
+  details:last-of-type{border-bottom:0}
+  summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;display:flex;align-items:center}
+  details p{margin:0 0 12px;color:var(--muted)}
+  ol.steps{margin:8px 0 12px;padding-left:22px}
+  ol.steps li{margin-bottom:8px}
+  textarea.code{
+    width:100%;min-height:86px;border-radius:12px;border:1px solid var(--line);resize:vertical;
+    background:var(--surface2);color:var(--ink);padding:12px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;
+  }
+  .field-label{font-weight:700;font-size:14px;margin:14px 0 6px;display:block}
+  .full{grid-column:1/-1}
+  footer{color:var(--muted);font-size:13.5px;text-align:center;margin-top:22px}
+  footer a{color:var(--accent)}
+
+  .toast{
+    position:fixed;left:50%;transform:translate(-50%,16px);opacity:0;pointer-events:none;
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:#0b2a4a;color:#fff;font-weight:700;font-size:14.5px;
+    padding:12px 20px;border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.3);
+    transition:opacity .22s ease,transform .22s ease;z-index:50;max-width:92vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+  /* Mode semat iframe Blogspot (?embed=1): tampilkan alatnya saja */
+  html.embed h1,html.embed .lede,html.embed .article,html.embed #faqBlog,html.embed footer{display:none}
+  html.embed .wrap{padding:10px 8px 24px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Cek IP Address Saya</h1>
+  <p class="lede">Lihat alamat IP publik yang sedang kamu pakai lengkap dengan lokasi, provider internet, IPv4 dan IPv6, zona waktu, serta info perangkat dan browser. Hasilnya muncul otomatis, tanpa perlu daftar atau instal aplikasi.</p>
+
+  <!-- ===== IP utama ===== -->
+  <section class="hero" aria-label="Alamat IP publik kamu">
+    <div class="hero-top">
+      <span class="dot loading" id="statusDot"></span>
+      <span class="hero-label" id="statusText">Mendeteksi IP kamu…</span>
+      <span class="hero-time" id="checkedAt"></span>
+    </div>
+    <div class="ip-big" id="ipBig" data-dyn>Memuat…</div>
+    <p class="ip-sub" id="ipSub" data-dyn>Menghubungi server pengecekan…</p>
+    <div class="ip-chips">
+      <div class="chip">
+        <span class="tag">IPv4</span>
+        <span class="val" id="ipv4Val" data-dyn>Memuat…</span>
+        <button type="button" data-copy="ipv4Val" aria-label="Salin IPv4">Salin</button>
+      </div>
+      <div class="chip">
+        <span class="tag">IPv6</span>
+        <span class="val" id="ipv6Val" data-dyn>Memuat…</span>
+        <button type="button" data-copy="ipv6Val" aria-label="Salin IPv6">Salin</button>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <button type="button" class="btn" id="btnRefresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        Cek Ulang
+      </button>
+      <button type="button" class="btn ghost" id="btnCopyAll">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Salin Semua Info
+      </button>
+      <button type="button" class="btn ghost" id="btnDownload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+        Unduh Hasil (.txt)
+      </button>
+    </div>
+    <p class="hero-note">IP publik adalah alamat yang dilihat situs dan aplikasi saat kamu online. Lokasi di bawah adalah perkiraan dari provider, biasanya setingkat kota — bukan alamat rumahmu.</p>
+  </section>
+
+  <div class="grid">
+    <!-- ===== Lokasi & provider ===== -->
+    <section class="card" aria-label="Lokasi dan provider">
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>Lokasi &amp; Provider</h2>
+      <p class="sub">Berdasarkan data registrasi jaringan provider kamu.</p>
+      <div class="rows" id="geoRows"></div>
+      <div class="foot" id="geoFoot"></div>
+    </section>
+
+    <!-- ===== Koneksi & keamanan ===== -->
+    <section class="card" aria-label="Koneksi dan keamanan">
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg></span>Koneksi &amp; Keamanan</h2>
+      <p class="sub">Indikasi VPN/proxy dan detail jalur koneksi kamu.</p>
+      <div class="rows" id="connRows"></div>
+      <div class="foot">
+        <button type="button" class="link-btn" id="btnPing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>
+          Tes Ping ke Server
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== Perangkat & browser ===== -->
+    <section class="card" aria-label="Perangkat dan browser">
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>Perangkat &amp; Browser</h2>
+      <p class="sub">Info yang dikirim browser kamu ke setiap situs yang dibuka.</p>
+      <div class="rows" id="deviceRows"></div>
+    </section>
+
+    <!-- ===== Cek IP lain ===== -->
+    <section class="card" aria-label="Cek IP lain">
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>Cek IP Lain</h2>
+      <p class="sub">Masukkan alamat IPv4 atau IPv6 lain, misalnya IP server atau VPS, untuk melihat lokasi dan providernya.</p>
+      <form class="lookup" id="lookupForm">
+        <input id="lookupInput" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+               placeholder="Contoh: 8.8.8.8 atau 1.1.1.1" aria-label="Alamat IP yang mau dicek" />
+        <button type="submit" class="btn accent" id="btnLookup">Cek IP</button>
+      </form>
+      <p class="err" id="lookupErr" role="alert"></p>
+      <div class="rows" id="lookupRows"></div>
+    </section>
+  </div>
+
+  <!-- ===== Penjelasan ===== -->
+  <section class="card article" aria-label="Penjelasan alamat IP">
+    <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg></span>Apa Itu Alamat IP?</h2>
+    <p>Alamat IP (<em>Internet Protocol address</em>) adalah nomor identitas perangkatmu di jaringan internet, mirip alamat rumah untuk paket kiriman. Setiap kali kamu membuka situs, menonton video, atau bermain game online, data dikirim ke alamat IP yang sedang kamu pakai. Tanpa alamat IP, server tidak tahu harus mengirim balasan ke mana.</p>
+    <p>Angka besar di bagian atas halaman ini adalah <strong>IP publik</strong> kamu, yaitu alamat yang dilihat oleh situs dan aplikasi. IP publik diberikan oleh provider internet (ISP), misalnya Telkomsel, IndiHome, XL, Indosat, atau provider WiFi di rumahmu. Karena diberikan provider, IP publik biasanya berubah-ubah: saat modem direstart, saat pindah dari WiFi ke data seluler, atau saat provider mengatur ulang jaringannya. IP yang berubah seperti ini disebut <strong>IP dinamis</strong>, dan itu normal untuk pengguna rumahan dan HP.</p>
+
+    <h3>Beda IPv4 dan IPv6</h3>
+    <p><strong>IPv4</strong> adalah format lama yang paling umum, contohnya <code>36.85.12.140</code> — empat kelompok angka 0 sampai 255. Jumlah IPv4 di dunia terbatas, hanya sekitar 4,3 miliar, sehingga sekarang banyak pengguna berbagi satu IP publik yang sama lewat sistem bernama CGNAT. Itu sebabnya IP publik yang tampil di sini bisa berbeda dengan IP yang tertulis di pengaturan HP kamu.</p>
+    <p><strong>IPv6</strong> adalah format baru pengganti IPv4, contohnya <code>2404:c0:1000::1</code>. Alamatnya jauh lebih panjang dan jumlahnya sangat besar, sehingga setiap perangkat bisa punya alamat sendiri. Di Indonesia, beberapa provider seluler dan WiFi sudah memberikan IPv6. Kalau kolom IPv6 di atas kosong atau tidak terdeteksi, artinya jaringan yang kamu pakai saat ini belum mengaktifkan IPv6 — internetmu tetap normal memakai IPv4.</p>
+
+    <h3>IP Publik vs IP Privat (Lokal)</h3>
+    <p>Di dalam rumah, router memberikan <strong>IP privat</strong> ke setiap HP, laptop, dan TV yang terhubung, biasanya berawalan <code>192.168.</code>, <code>10.</code>, atau <code>172.16.</code> sampai <code>172.31.</code> IP privat hanya berlaku di jaringan lokal dan tidak bisa diakses langsung dari internet. Routerlah yang menerjemahkan semua perangkat itu menjadi satu IP publik lewat proses NAT. Jadi walaupun ada lima HP di rumah, situs di internet melihat semuanya dari satu IP publik yang sama.</p>
+    <p>Untuk melihat IP privat HP Android, buka <strong>Pengaturan → Tentang ponsel → Status</strong>, atau ketuk nama WiFi yang terhubung di pengaturan WiFi. Alamat router (gateway) umumnya <code>192.168.1.1</code> atau <code>192.168.0.1</code> — alamat pastinya biasanya tertulis di stiker bawah modem.</p>
+
+    <h3>Kenapa Lokasi IP Sering Meleset?</h3>
+    <p>Lokasi yang ditampilkan halaman ini berasal dari data registrasi jaringan provider, bukan dari GPS HP kamu. Provider mendaftarkan blok IP atas nama kota tempat server atau kantor jaringannya berada, sehingga kota yang muncul bisa berbeda dari posisi aslimu — misalnya kamu di Ampana tetapi terbaca Makassar atau Jakarta. Jadi jangan kaget kalau kotanya tidak persis sama. Yang biasanya akurat adalah negara dan nama providernya.</p>
+    <p>Kalau kamu memakai VPN atau proxy, IP publik dan lokasimu akan berubah mengikuti server VPN tersebut. Itulah cara VPN menyembunyikan IP asli: situs hanya melihat IP server VPN. Halaman ini memberi indikasi sederhana, misalnya membandingkan zona waktu perangkat dengan zona waktu IP, tetapi indikasi itu bukan bukti pasti seseorang memakai VPN.</p>
+
+    <h3>Kegunaan Mengetahui IP Sendiri</h3>
+    <ul>
+      <li><strong>Cek VPN/proxy aktif atau tidak</strong> — bandingkan IP dan negara sebelum dan sesudah menyalakan VPN.</li>
+      <li><strong>Setting server, VPS, dan CCTV</strong> — banyak panel server meminta IP publik untuk whitelist akses SSH atau kamera.</li>
+      <li><strong>Port forwarding dan game online</strong> — untuk tahu apakah kamu berada di belakang CGNAT sehingga port tidak bisa dibuka.</li>
+      <li><strong>Memastikan provider yang terbaca</strong> — berguna saat komplain ke provider atau membandingkan jaringan WiFi dan data seluler.</li>
+      <li><strong>Keamanan akun</strong> — beberapa layanan menampilkan IP saat login; kalau IP dan negaranya asing, segera ganti kata sandi.</li>
+    </ul>
+
+    <h3>Apakah IP Saya Aman Dibagikan?</h3>
+    <p>IP publik saja tidak bisa dipakai orang untuk masuk ke HP atau mencuri data kamu, karena IP itu memang terlihat oleh setiap situs yang kamu buka. Yang perlu dijaga adalah data lain seperti kata sandi, kode OTP, dan akses remote. Meski begitu, jangan sembarangan membagikan IP ke orang asing yang tidak jelas, karena IP bisa dipakai untuk mengganggu koneksi (misalnya serangan banjir data) atau memperkirakan kota dan provider kamu. Halaman ini hanya membaca IP dari koneksimu sendiri dan tidak menyimpannya.</p>
+  </section>
+
+  <div class="grid" id="faqBlog" style="margin-top:16px">
+    <!-- ===== FAQ ===== -->
+    <section class="card" aria-label="Pertanyaan yang sering ditanyakan">
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>Sering Ditanyakan</h2>
+      <details>
+        <summary>Kenapa IP saya berubah-ubah?</summary>
+        <p>Karena provider memberi IP dinamis. IP bisa berganti saat modem direstart, sinyal hilang lalu tersambung lagi, atau provider mengatur ulang jaringan. Ini normal dan tidak berpengaruh ke kecepatan internet.</p>
+      </details>
+      <details>
+        <summary>Kenapa kota saya salah?</summary>
+        <p>Lokasi IP mengikuti data registrasi provider, bukan GPS. Kota yang tampil adalah kota server atau kantor jaringan provider, jadi bisa meleset puluhan sampai ratusan kilometer dari posisi aslimu.</p>
+      </details>
+      <details>
+        <summary>Kenapa IPv6 saya tidak muncul?</summary>
+        <p>Artinya jaringan yang kamu pakai belum mengaktifkan IPv6, atau VPN/browser memblokirnya. Internet tetap berjalan normal dengan IPv4.</p>
+      </details>
+      <details>
+        <summary>Bagaimana cara mengganti IP saya?</summary>
+        <p>Restart modem atau aktifkan mode pesawat beberapa detik di HP untuk meminta IP baru dari provider. Cara lain adalah memakai VPN, yang mengganti IP publikmu dengan IP server VPN.</p>
+      </details>
+      <details>
+        <summary>Apakah orang bisa melacak alamat rumah dari IP?</summary>
+        <p>Tidak sampai alamat rumah. Dari IP publik, orang hanya bisa memperkirakan negara, kota, dan provider. Data pelanggan persisnya hanya dimiliki provider dan tidak dibuka untuk umum.</p>
+      </details>
+    </section>
+
+    <!-- ===== Pasang di Blogspot ===== -->
+    <section class="card" aria-label="Pasang alat ini di Blogspot">
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></span>Pasang di Blogspot</h2>
+      <p class="sub">Alat ini satu file HTML. Upload ke GitHub Pages, lalu sematkan ke artikel Blogspot dengan iframe.</p>
+      <ol class="steps">
+        <li>Ketuk <strong>Unduh index.html</strong> di bawah, lalu upload file itu ke repo GitHub kamu dan aktifkan GitHub Pages.</li>
+        <li>Tempel URL GitHub Pages-nya di kolom ini untuk membuat kode iframe.</li>
+        <li>Di Blogger, buat postingan baru, pindah ke <strong>Tampilan HTML</strong>, lalu tempel kode iframe di antara paragraf artikel.</li>
+      </ol>
+      <button type="button" class="btn accent" id="btnDownloadHtml">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+        Unduh index.html
+      </button>
+      <label class="field-label" for="ghUrl">URL GitHub Pages alat ini</label>
+      <div class="lookup" style="margin-top:0">
+        <input id="ghUrl" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false"
+               placeholder="https://username.github.io/nama-repo/" />
+        <button type="button" class="btn accent" id="btnMakeIframe">Buat Kode</button>
+      </div>
+      <p class="err" id="iframeErr" role="alert"></p>
+      <label class="field-label" for="iframeCode">Kode iframe untuk Blogspot</label>
+      <textarea class="code" id="iframeCode" readonly placeholder="Kode iframe muncul di sini setelah URL diisi."></textarea>
+      <div class="foot">
+        <button type="button" class="link-btn" id="btnCopyIframe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Salin Kode Iframe
+        </button>
+      </div>
+      <p class="sub" style="margin-top:12px">Saran artikel: judul “Cara Cek IP Address Saya Lengkap dengan Lokasi dan Provider”, label <strong>Internet, Tools, Jaringan</strong>.</p>
+    </section>
+  </div>
+
+  <footer>
+    Data IP dan lokasi dari <a href="https://ipwho.is" target="_blank" rel="noopener">ipwho.is</a>,
+    <a href="https://www.ipify.org" target="_blank" rel="noopener">ipify</a>, dan
+    <a href="https://www.cloudflare.com" target="_blank" rel="noopener">Cloudflare</a>.
+    Lokasi bersifat perkiraan dari provider.
+  </footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  "use strict";
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function has(v){return v!==null&&v!==undefined&&String(v).trim()!=="";}
+
+  /* Mode semat untuk iframe Blogspot: ?embed=1 menyembunyikan artikel & panel */
+  if(/[?&]embed=1(&|$)/.test(location.search)){document.documentElement.classList.add("embed");}
+
+  var toastTimer=null;
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){t.classList.remove("show");},2400);
+  }
+  function copyText(text,msg){
+    function done(){toast(msg||"Berhasil disalin.");}
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try{document.execCommand("copy"); done();}
+      catch(e){toast("Gagal menyalin, salin manual ya.");}
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,fallback);
+    }else{fallback();}
+  }
+  function downloadFile(name,content,type){
+    var blob=new Blob([content],{type:type||"text/plain;charset=utf-8"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},400);
+  }
+
+  function fetchWithTimeout(url,ms,opts){
+    opts=opts||{};
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},ms||9000):null;
+    var o={cache:"no-store"};
+    for(var k in opts){o[k]=opts[k];}
+    if(ctrl){o.signal=ctrl.signal;}
+    return fetch(url,o).then(function(r){
+      if(timer){clearTimeout(timer);}
+      if(!r.ok){throw new Error("HTTP "+r.status);}
+      return r;
+    },function(e){ if(timer){clearTimeout(timer);} throw e; });
+  }
+  function fetchJSON(url){return fetchWithTimeout(url,9000).then(function(r){return r.json();});}
+  function orNull(p){return p.then(function(v){return v;},function(){return null;});}
+
+  /* ---------- Render baris info ---------- */
+  function renderRows(elId,rows){
+    var html="";
+    rows.forEach(function(r){
+      if(!r){return;}
+      var v=r[1];
+      if(v&&typeof v==="object"&&v.html){v=v.html;}
+      else{v=esc(has(v)?v:"—");}
+      html+='<div class="row"'+(r[3]?' data-row="'+r[3]+'"':"")+'>'+
+            '<span class="k">'+esc(r[0])+'</span>'+
+            '<span class="v'+(r[2]?" mono":"")+'">'+v+"</span></div>";
+    });
+    $(elId).innerHTML=html;
+  }
+  function setRow(elId,key,html){
+    var el=$(elId).querySelector('[data-row="'+key+'"] .v');
+    if(el){el.innerHTML=html;}
+  }
+  function pill(text,kind){return {html:'<span class="pill '+kind+'">'+esc(text)+"</span>"};}
+
+  /* ---------- Info perangkat ---------- */
+  function parseUA(ua){
+    var browser="Browser lain",m;
+    if(/Edg\//.test(ua)){browser="Microsoft Edge";}
+    else if(/OPR\/|Opera/.test(ua)){browser="Opera";}
+    else if(/SamsungBrowser/.test(ua)){browser="Samsung Internet";}
+    else if(/Firefox\//.test(ua)){browser="Firefox";}
+    else if(/Chrome\//.test(ua)){browser="Chrome";}
+    else if(/Safari\//.test(ua)){browser="Safari";}
+    m=ua.match(/(?:Chrome|Firefox|Edg|OPR|Version)\/(\d+)/);
+    if(m){browser+=" "+m[1];}
+    var os="Tidak diketahui";
+    if((m=ua.match(/Android ([\d.]+)/))){os="Android "+m[1];}
+    else if(/iPhone|iPad|iPod/.test(ua)){m=ua.match(/OS ([\d_]+)/);os="iOS"+(m?" "+m[1].replace(/_/g,"."):"");}
+    else if(/Windows NT 10/.test(ua)){os="Windows 10/11";}
+    else if(/Windows/.test(ua)){os="Windows";}
+    else if(/Mac OS X/.test(ua)){os="macOS";}
+    else if(/Linux/.test(ua)){os="Linux";}
+    var device=/iPad|Tablet/.test(ua)?"Tablet":(/Mobi|Android|iPhone/.test(ua)?"HP":"Komputer");
+    return {browser:browser,os:os,device:device};
+  }
+  function deviceInfo(){
+    var ua=navigator.userAgent||"";
+    var p=parseUA(ua);
+    var tz="";
+    try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"";}catch(e){}
+    var conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection||null;
+    var connText="Tidak terdeteksi";
+    if(conn){
+      var parts=[];
+      if(conn.effectiveType){parts.push(String(conn.effectiveType).toUpperCase());}
+      if(conn.type){parts.push(conn.type);}
+      if(conn.downlink){parts.push("±"+conn.downlink+" Mbps");}
+      if(conn.rtt){parts.push("RTT "+conn.rtt+" ms");}
+      if(parts.length){connText=parts.join(" • ");}
+    }
+    return {
+      browser:p.browser, os:p.os, device:p.device, ua:ua, tz:tz,
+      screen:screen.width+" × "+screen.height+" px",
+      viewport:window.innerWidth+" × "+window.innerHeight+" px",
+      dpr:window.devicePixelRatio||1,
+      lang:navigator.language||"",
+      langs:(navigator.languages||[]).join(", "),
+      online:navigator.onLine,
+      cores:navigator.hardwareConcurrency||null,
+      ram:navigator.deviceMemory||null,
+      touch:navigator.maxTouchPoints||0,
+      cookies:navigator.cookieEnabled,
+      connText:connText
+    };
+  }
+  function renderDevice(d){
+    var now=new Date();
+    var jam=now.toLocaleString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric",
+      hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    renderRows("deviceRows",[
+      ["Browser",d.browser],
+      ["Sistem operasi",d.os],
+      ["Jenis perangkat",d.device+(d.touch>0?" (layar sentuh)":"")],
+      ["Resolusi layar",d.screen+" @"+d.dpr+"x",true],
+      ["Ukuran jendela",d.viewport,true],
+      ["Bahasa browser",d.langs||d.lang],
+      ["Zona waktu perangkat",d.tz,true],
+      ["Jam perangkat",jam],
+      ["Jenis koneksi",d.connText],
+      ["Status online",d.online?pill("Online","good"):pill("Offline","warn")],
+      d.cores?["Inti CPU",d.cores+" core"]:null,
+      d.ram?["RAM (perkiraan)","±"+d.ram+" GB"]:null,
+      ["Cookie",d.cookies?"Aktif":"Nonaktif"],
+      ["User Agent",d.ua,true]
+    ]);
+  }
+
+  /* ---------- IP lokal via WebRTC ---------- */
+  function localIPs(cb){
+    var found={},done=false;
+    function finish(){
+      if(done){return;} done=true;
+      cb(Object.keys(found));
+    }
+    try{
+      var RTC=window.RTCPeerConnection||window.webkitRTCPeerConnection;
+      if(!RTC){cb(null);return;}
+      var pc=new RTC({iceServers:[]});
+      pc.createDataChannel("cekip");
+      pc.onicecandidate=function(e){
+        if(!e.candidate){finish();return;}
+        var m=String(e.candidate.candidate||"").match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+        if(m&&m[1]!=="0.0.0.0"){found[m[1]]=true;}
+      };
+      pc.createOffer().then(function(o){return pc.setLocalDescription(o);})
+        .catch(function(){finish();});
+      setTimeout(function(){try{pc.close();}catch(e){} finish();},2600);
+    }catch(e){cb(null);}
+  }
+
+  /* ---------- Normalisasi data lokasi ---------- */
+  function fromIpwho(j){
+    if(!j||j.success===false){return null;}
+    return {
+      ip:j.ip,type:j.type,continent:j.continent,country:j.country,countryCode:j.country_code,
+      region:j.region,city:j.city,postal:j.postal,lat:j.latitude,lon:j.longitude,
+      calling:j.calling_code,capital:j.capital,
+      flag:(j.flag&&j.flag.emoji)||"",
+      isp:j.connection&&j.connection.isp, org:j.connection&&j.connection.org,
+      asn:j.connection&&j.connection.asn, domain:j.connection&&j.connection.domain,
+      tz:j.timezone&&j.timezone.id, tzUtc:j.timezone&&j.timezone.utc,
+      currency:j.currency?(j.currency.code+" ("+j.currency.name+")"):""
+    };
+  }
+  function fromIpapi(j){
+    if(!j||j.error){return null;}
+    return {
+      ip:j.ip,type:(j.version||"").toUpperCase(),continent:j.continent_code,country:j.country_name,
+      countryCode:j.country_code,region:j.region,city:j.city,postal:j.postal,
+      lat:j.latitude,lon:j.longitude,calling:String(j.country_calling_code||"").replace("+",""),
+      capital:j.country_capital,flag:"",isp:j.org,org:j.org,
+      asn:String(j.asn||"").replace(/^AS/i,""),domain:"",tz:j.timezone,tzUtc:j.utc_offset,
+      currency:j.currency||""
+    };
+  }
+  function fromIpinfo(j){
+    if(!j||!j.ip){return null;}
+    var loc=String(j.loc||"").split(",");
+    var org=String(j.org||"");
+    var asnM=org.match(/^AS(\d+)\s*(.*)$/);
+    return {
+      ip:j.ip,type:j.ip.indexOf(":")>-1?"IPv6":"IPv4",continent:"",country:j.country,
+      countryCode:j.country,region:j.region,city:j.city,postal:j.postal,
+      lat:parseFloat(loc[0]),lon:parseFloat(loc[1]),calling:"",capital:"",flag:"",
+      isp:asnM?asnM[2]:org,org:asnM?asnM[2]:org,asn:asnM?asnM[1]:"",domain:"",
+      tz:j.timezone,tzUtc:"",currency:""
+    };
+  }
+  function parseTrace(text){
+    var out={};
+    String(text||"").split("\n").forEach(function(line){
+      var i=line.indexOf("=");
+      if(i>0){out[line.slice(0,i)]=line.slice(i+1).trim();}
+    });
+    return out.ip?out:null;
+  }
+
+  var state={ipv4:"",ipv6:"",geo:null,cf:null,device:null,checkedAt:null};
+
+  function isV6(ip){return !!ip&&ip.indexOf(":")>-1;}
+  function isV4(ip){return !!ip&&/^\d{1,3}(\.\d{1,3}){3}$/.test(ip);}
+
+  function renderAll(){
+    var g=state.geo,cf=state.cf,d=state.device;
+    var mainIp=state.ipv4||state.ipv6||(g&&g.ip)||(cf&&cf.ip)||"";
+    var dot=$("statusDot"),st=$("statusText");
+
+    if(mainIp){
+      dot.className="dot";
+      st.textContent="IP publik kamu terdeteksi";
+      $("ipBig").textContent=mainIp;
+      var sub=[];
+      if(g){
+        if(g.city){sub.push(g.city);}
+        if(g.region&&g.region!==g.city){sub.push(g.region);}
+        if(g.country){sub.push((g.flag?g.flag+" ":"")+g.country);}
+        if(g.isp){sub.push(g.isp);}
+      }
+      $("ipSub").textContent=sub.length?sub.join(" • "):
+        (isV6(mainIp)?"Alamat IPv6 publik":"Alamat IPv4 publik");
+    }else{
+      dot.className="dot error";
+      st.textContent="Gagal mendeteksi IP";
+      $("ipBig").textContent="Tidak terdeteksi";
+      $("ipSub").textContent="Periksa koneksi internetmu, matikan pemblokir iklan untuk halaman ini, lalu ketuk Cek Ulang.";
+    }
+    $("ipv4Val").textContent=state.ipv4||"Tidak terdeteksi";
+    $("ipv6Val").textContent=state.ipv6||"Tidak terdeteksi";
+    if(state.checkedAt){
+      $("checkedAt").textContent="Dicek "+state.checkedAt.toLocaleTimeString("id-ID",
+        {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    }
+
+    /* Lokasi & provider */
+    if(g){
+      renderRows("geoRows",[
+        ["Negara",(g.flag?g.flag+" ":"")+(g.country||"—")+(g.countryCode?" ("+g.countryCode+")":"")],
+        ["Provinsi / wilayah",g.region],
+        ["Kota",g.city],
+        g.postal?["Kode pos",g.postal,true]:null,
+        g.continent?["Benua",g.continent]:null,
+        g.capital?["Ibu kota negara",g.capital]:null,
+        (has(g.lat)&&has(g.lon)&&!isNaN(g.lat))?["Koordinat (perkiraan)",Number(g.lat).toFixed(4)+", "+Number(g.lon).toFixed(4),true]:null,
+        ["Zona waktu IP",(g.tz||"—")+(g.tzUtc?" (UTC"+g.tzUtc+")":""),true],
+        g.calling?["Kode telepon negara","+"+String(g.calling).replace(/^\+/,""),true]:null,
+        g.currency?["Mata uang",g.currency]:null,
+        ["Provider (ISP)",g.isp],
+        (g.org&&g.org!==g.isp)?["Organisasi jaringan",g.org]:null,
+        g.asn?["ASN","AS"+String(g.asn).replace(/^AS/i,""),true]:null,
+        g.domain?["Domain provider",g.domain,true]:null
+      ]);
+      var foot="";
+      if(has(g.lat)&&has(g.lon)&&!isNaN(g.lat)){
+        foot='<a class="link-btn" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+
+          encodeURIComponent(g.lat+","+g.lon)+'">'+
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>'+
+          "Lihat di Google Maps</a>";
+      }
+      $("geoFoot").innerHTML=foot;
+    }else{
+      renderRows("geoRows",[["Status","Data lokasi belum berhasil diambil. Ketuk Cek Ulang."]]);
+      $("geoFoot").innerHTML="";
+    }
+
+    /* Koneksi & keamanan */
+    var warp=cf&&cf.warp==="on";
+    var tzMatch=null;
+    if(g&&g.tz&&d&&d.tz){tzMatch=(g.tz===d.tz);}
+    var vpnPill;
+    if(warp){vpnPill=pill("Cloudflare WARP aktif","warn");}
+    else if(tzMatch===false){vpnPill=pill("Mungkin VPN/proxy","warn");}
+    else if(tzMatch===true){vpnPill=pill("Tidak terdeteksi","good");}
+    else{vpnPill=pill("Belum bisa dipastikan","neutral");}
+    renderRows("connRows",[
+      ["Indikasi VPN / proxy",vpnPill],
+      ["Zona waktu cocok?",tzMatch===null?"—":(tzMatch?"Ya, perangkat = IP":"Tidak, perangkat ≠ IP")],
+      cf&&cf.colo?["Server Cloudflare terdekat",cf.colo,true]:null,
+      cf&&cf.http?["Protokol koneksi",String(cf.http).toUpperCase(),true]:null,
+      cf&&cf.tls?["Enkripsi (TLS)",cf.tls,true]:null,
+      cf?["Cloudflare WARP",warp?"Aktif":"Tidak aktif"]:null,
+      ["IP lokal (WebRTC)",{html:'<span data-dyn>Mendeteksi…</span>'},true,"localip"],
+      ["Ping ke server",{html:'<span data-dyn>Belum dites</span>'},true,"ping"]
+    ]);
+    localIPs(function(list){
+      if(list===null){setRow("connRows","localip","Tidak didukung browser");}
+      else if(list.length){setRow("connRows","localip",esc(list.join(", ")));}
+      else{setRow("connRows","localip","Disembunyikan browser (mDNS)");}
+    });
+  }
+
+  function loadIP(){
+    var btn=$("btnRefresh");
+    btn.disabled=true;
+    $("statusDot").className="dot loading";
+    $("statusText").textContent="Mendeteksi IP kamu…";
+    state.device=deviceInfo();
+    renderDevice(state.device);
+
+    var p4=orNull(fetchJSON("https://api.ipify.org?format=json"));
+    var p64=orNull(fetchJSON("https://api64.ipify.org?format=json"));
+    var pGeo=orNull(fetchJSON("https://ipwho.is/")).then(function(j){
+      var g=fromIpwho(j);
+      if(g){return g;}
+      return orNull(fetchJSON("https://ipapi.co/json/")).then(function(j2){
+        var g2=fromIpapi(j2);
+        if(g2){return g2;}
+        return orNull(fetchJSON("https://ipinfo.io/json")).then(fromIpinfo);
+      });
+    });
+    var pCf=orNull(fetchWithTimeout("https://www.cloudflare.com/cdn-cgi/trace",9000)
+      .then(function(r){return r.text();})).then(parseTrace);
+
+    Promise.all([p4,p64,pGeo,pCf]).then(function(res){
+      var j4=res[0],j64=res[1];
+      state.geo=res[2]; state.cf=res[3];
+      state.ipv4=(j4&&isV4(j4.ip))?j4.ip:"";
+      state.ipv6=(j64&&isV6(j64.ip))?j64.ip:"";
+      if(!state.ipv4&&state.geo&&isV4(state.geo.ip)){state.ipv4=state.geo.ip;}
+      if(!state.ipv6&&state.geo&&isV6(state.geo.ip)){state.ipv6=state.geo.ip;}
+      if(!state.ipv4&&state.cf&&isV4(state.cf.ip)){state.ipv4=state.cf.ip;}
+      if(!state.ipv6&&state.cf&&isV6(state.cf.ip)){state.ipv6=state.cf.ip;}
+      state.checkedAt=new Date();
+      renderAll();
+      btn.disabled=false;
+    });
+  }
+
+  /* ---------- Ringkasan teks ---------- */
+  function summaryText(){
+    var g=state.geo||{},d=state.device||{};
+    var lines=[
+      "=== HASIL CEK IP ADDRESS ===",
+      "Waktu cek      : "+(state.checkedAt?state.checkedAt.toLocaleString("id-ID"):"-"),
+      "IPv4 publik    : "+(state.ipv4||"Tidak terdeteksi"),
+      "IPv6 publik    : "+(state.ipv6||"Tidak terdeteksi"),
+      "Negara         : "+(g.country||"-")+(g.countryCode?" ("+g.countryCode+")":""),
+      "Provinsi       : "+(g.region||"-"),
+      "Kota           : "+(g.city||"-"),
+      "Kode pos       : "+(g.postal||"-"),
+      "Koordinat      : "+(has(g.lat)&&has(g.lon)?g.lat+", "+g.lon:"-"),
+      "Zona waktu IP  : "+(g.tz||"-"),
+      "Provider (ISP) : "+(g.isp||"-"),
+      "ASN            : "+(g.asn?"AS"+String(g.asn).replace(/^AS/i,""):"-"),
+      "",
+      "--- Perangkat ---",
+      "Browser        : "+(d.browser||"-"),
+      "Sistem operasi : "+(d.os||"-"),
+      "Perangkat      : "+(d.device||"-"),
+      "Layar          : "+(d.screen||"-"),
+      "Bahasa         : "+(d.langs||d.lang||"-"),
+      "Zona waktu HP  : "+(d.tz||"-"),
+      "Koneksi        : "+(d.connText||"-"),
+      "User Agent     : "+(d.ua||"-")
+    ];
+    return lines.join("\n");
+  }
+
+  /* ---------- Tombol-tombol ---------- */
+  $("btnRefresh").addEventListener("click",loadIP);
+  $("btnCopyAll").addEventListener("click",function(){
+    copyText(summaryText(),"Semua info IP berhasil disalin.");
+  });
+  $("btnDownload").addEventListener("click",function(){
+    downloadFile("hasil-cek-ip.txt",summaryText());
+    toast("File hasil-cek-ip.txt diunduh.");
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"),function(b){
+    b.addEventListener("click",function(){
+      var v=$(b.getAttribute("data-copy")).textContent.trim();
+      if(!v||v==="Memuat…"||v==="Tidak terdeteksi"){
+        toast("Alamat ini tidak terdeteksi di jaringanmu.");return;
+      }
+      copyText(v,"Alamat "+v+" disalin.");
+    });
+  });
+
+  $("btnPing").addEventListener("click",function(){
+    var btn=this; btn.disabled=true;
+    setRow("connRows","ping","Mengukur…");
+    var times=[],i=0;
+    function once(){
+      if(i>=3){
+        btn.disabled=false;
+        if(!times.length){setRow("connRows","ping","Gagal, coba lagi");return;}
+        var min=Math.min.apply(null,times);
+        var avg=Math.round(times.reduce(function(a,b){return a+b;},0)/times.length);
+        setRow("connRows","ping","±"+avg+" ms (tercepat "+min+" ms)");
+        return;
+      }
+      i++;
+      var t0=performance.now();
+      fetchWithTimeout("https://www.cloudflare.com/cdn-cgi/trace?ping="+Date.now()+"_"+i,8000)
+        .then(function(r){return r.text();})
+        .then(function(){times.push(Math.round(performance.now()-t0));once();},
+              function(){once();});
+    }
+    once();
+  });
+
+  /* ---------- Cek IP lain ---------- */
+  function validIP(s){
+    if(isV4(s)){return s.split(".").every(function(n){return +n>=0&&+n<=255;});}
+    return /^[0-9a-fA-F:]+$/.test(s)&&s.indexOf(":")>-1&&s.length<=45;
+  }
+  $("lookupForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var q=$("lookupInput").value.trim();
+    var err=$("lookupErr"),btn=$("btnLookup");
+    err.style.display="none";
+    if(!validIP(q)){
+      err.textContent="Format IP tidak valid. Contoh yang benar: 8.8.8.8 atau 2606:4700:4700::1111";
+      err.style.display="block"; return;
+    }
+    btn.disabled=true; btn.textContent="Mengecek…";
+    fetchJSON("https://ipwho.is/"+encodeURIComponent(q)).then(function(j){
+      btn.disabled=false; btn.textContent="Cek IP";
+      var g=fromIpwho(j);
+      if(!g){
+        err.textContent="IP "+q+" tidak ditemukan datanya. IP privat/reserved memang tidak punya data lokasi.";
+        err.style.display="block";
+        $("lookupRows").innerHTML=""; return;
+      }
+      renderRows("lookupRows",[
+        ["Alamat IP",g.ip,true],
+        ["Jenis",g.type],
+        ["Negara",(g.flag?g.flag+" ":"")+(g.country||"—")+(g.countryCode?" ("+g.countryCode+")":"")],
+        ["Provinsi / wilayah",g.region],
+        ["Kota",g.city],
+        g.postal?["Kode pos",g.postal,true]:null,
+        (has(g.lat)&&has(g.lon))?["Koordinat",Number(g.lat).toFixed(4)+", "+Number(g.lon).toFixed(4),true]:null,
+        ["Zona waktu",(g.tz||"—")+(g.tzUtc?" (UTC"+g.tzUtc+")":""),true],
+        ["Provider (ISP)",g.isp],
+        (g.org&&g.org!==g.isp)?["Organisasi",g.org]:null,
+        g.asn?["ASN","AS"+String(g.asn).replace(/^AS/i,""),true]:null,
+        g.domain?["Domain",g.domain,true]:null
+      ]);
+    },function(){
+      btn.disabled=false; btn.textContent="Cek IP";
+      err.textContent="Gagal menghubungi server pengecekan. Periksa koneksimu lalu coba lagi.";
+      err.style.display="block";
+    });
+  });
+
+  /* ---------- Panel Blogspot ---------- */
+  $("btnDownloadHtml").addEventListener("click",function(){
+    var clone=document.documentElement.cloneNode(true);
+    clone.classList.remove("embed");
+    Array.prototype.forEach.call(clone.querySelectorAll("[data-dyn]"),function(el){
+      el.textContent="Memuat…";
+    });
+    ["geoRows","connRows","deviceRows","lookupRows","geoFoot"].forEach(function(id){
+      var el=clone.querySelector("#"+id); if(el){el.innerHTML="";}
+    });
+    ["checkedAt"].forEach(function(id){
+      var el=clone.querySelector("#"+id); if(el){el.textContent="";}
+    });
+    var st=clone.querySelector("#statusText"); if(st){st.textContent="Mendeteksi IP kamu…";}
+    var dot=clone.querySelector("#statusDot"); if(dot){dot.className="dot loading";}
+    var sub=clone.querySelector("#ipSub");
+    if(sub){sub.textContent="Menghubungi server pengecekan…";}
+    Array.prototype.forEach.call(clone.querySelectorAll("input,textarea"),function(el){
+      el.removeAttribute("value"); el.textContent="";
+    });
+    Array.prototype.forEach.call(clone.querySelectorAll("[disabled]"),function(el){
+      el.removeAttribute("disabled");
+    });
+    var t=clone.querySelector("#toast"); if(t){t.className="toast";t.textContent="";}
+    Array.prototype.forEach.call(clone.querySelectorAll(".err"),function(el){
+      el.removeAttribute("style"); el.textContent="";
+    });
+    downloadFile("index.html","<!doctype html>\n"+clone.outerHTML,"text/html;charset=utf-8");
+    toast("index.html diunduh, siap upload ke GitHub.");
+  });
+
+  $("btnMakeIframe").addEventListener("click",function(){
+    var url=$("ghUrl").value.trim();
+    var err=$("iframeErr");
+    err.style.display="none";
+    if(!/^https:\/\/[^\s"'<>]+$/i.test(url)){
+      err.textContent="URL harus diawali https:// dan tanpa spasi. Contoh: https://username.github.io/nama-repo/";
+      err.style.display="block"; return;
+    }
+    var src=url+(url.indexOf("?")>-1?"&":"?")+"embed=1";
+    $("iframeCode").value=
+      '<iframe src="'+src+'" title="Cek IP Address Saya" loading="lazy" '+
+      'style="width:100%;height:1650px;border:0;border-radius:16px;" '+
+      'allow="clipboard-write"></iframe>';
+    toast("Kode iframe dibuat, tinggal disalin.");
+  });
+  $("btnCopyIframe").addEventListener("click",function(){
+    var code=$("iframeCode").value.trim();
+    if(!code){toast("Isi URL GitHub Pages dulu, lalu ketuk Buat Kode.");return;}
+    copyText(code,"Kode iframe berhasil disalin.");
+  });
+
+  loadIP();
+})();
+</script>
+</body>
+</html>
